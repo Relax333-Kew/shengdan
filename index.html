@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>圣诞小问卷 · 你知道我多少？</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;min-height:100%;}
+  :root{
+    --red:#e94560;
+    --green:#3ddc97;
+    --gold:#ffd166;
+    --ink:#e8ecf5;
+    --muted:#8b97b3;
+  }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:#04060d;
+    color:var(--ink);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 背景层 ---------- */
+  #bg{
+    position:fixed;inset:0;z-index:0;display:block;
+    background:
+      radial-gradient(1100px 720px at 82% 6%, #1b2a55 0%, #0c1430 38%, #060915 68%, #03040a 100%);
+  }
+  .vignette{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(720px 520px at 10% 94%, rgba(233,69,96,.14), transparent 66%),
+      radial-gradient(720px 520px at 90% 4%, rgba(61,220,151,.09), transparent 66%),
+      radial-gradient(130% 130% at 50% 50%, transparent 52%, rgba(0,0,0,.58) 100%);
+  }
+
+  /* ---------- 页面容器 ---------- */
+  #app{position:relative;z-index:2;}
+  .page{
+    display:none;
+    min-height:100vh;
+    min-height:100dvh;
+    align-items:center;
+    justify-content:center;
+    padding:44px 18px;
+  }
+  .page.active{
+    display:flex;
+    animation:pageIn .45s ease backwards;
+  }
+  @keyframes pageIn{from{opacity:0}to{opacity:1}}
+
+  /* ---------- 卡片 ---------- */
+  .card{
+    position:relative;
+    width:min(680px,100%);
+    padding:38px 34px 30px;
+    border-radius:26px;
+    background:linear-gradient(165deg, rgba(20,27,50,.93), rgba(8,11,22,.96));
+    border:1px solid rgba(255,255,255,.08);
+    box-shadow:
+      0 40px 90px rgba(0,0,0,.66),
+      inset 0 1px 0 rgba(255,255,255,.07);
+    backdrop-filter:blur(14px) saturate(120%);
+    -webkit-backdrop-filter:blur(14px) saturate(120%);
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;top:-46%;left:50%;transform:translateX(-50%);
+    width:72%;height:220px;
+    background:radial-gradient(ellipse at center, rgba(233,69,96,.22), transparent 70%);
+    pointer-events:none;
+  }
+
+  /* ---------- 欢迎页 ---------- */
+  .welcome{text-align:center;padding-top:44px;padding-bottom:34px;}
+  .ornament{
+    font-size:52px;line-height:1;
+    animation:float 3.2s ease-in-out infinite;
+    filter:drop-shadow(0 0 18px rgba(61,220,151,.35));
+  }
+  @keyframes float{
+    0%,100%{transform:translateY(0) rotate(-5deg);}
+    50%{transform:translateY(-12px) rotate(5deg);}
+  }
+  .title{
+    margin:14px 0 8px;
+    font-size:clamp(30px,6.4vw,46px);
+    font-weight:800;
+    letter-spacing:3px;
+    background:linear-gradient(120deg,#ffffff 0%,#ffd166 46%,#e94560 100%);
+    -webkit-background-clip:text;background-clip:text;
+    color:transparent;
+  }
+  .subtitle{
+    margin:0 0 6px;
+    font-size:clamp(15px,3.2vw,20px);
+    color:#cfd8ea;
+    letter-spacing:5px;
+  }
+  .divider{
+    color:rgba(255,255,255,.22);
+    letter-spacing:9px;
+    font-size:11px;
+    margin:20px 0;
+  }
+  .desc{
+    margin:0 0 30px;
+    color:var(--muted);
+    font-size:15px;
+    line-height:1.95;
+  }
+  .hint{
+    margin:22px 0 0;
+    font-size:11px;
+    letter-spacing:3px;
+    color:rgba(255,255,255,.26);
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    font:inherit;
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:.6px;
+    padding:13px 30px;
+    border-radius:999px;
+    border:1px solid transparent;
+    cursor:pointer;
+    color:var(--ink);
+    background:transparent;
+    transition:all .25s cubic-bezier(.2,.8,.25,1);
+  }
+  .btn.primary{
+    background:linear-gradient(135deg,#e94560,#b3284a);
+    color:#fff;
+    box-shadow:0 10px 28px rgba(233,69,96,.36);
+  }
+  .btn.primary:hover:not(:disabled){
+    transform:translateY(-2px);
+    box-shadow:0 16px 38px rgba(233,69,96,.48);
+  }
+  .btn.primary:active:not(:disabled){transform:translateY(0) scale(.98);}
+  .btn.primary:disabled{opacity:.32;cursor:not-allowed;box-shadow:none;}
+  .btn.ghost{
+    background:rgba(255,255,255,.05);
+    border-color:rgba(255,255,255,.13);
+    color:#c6d0e4;
+  }
+  .btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.11);}
+  .btn.ghost:disabled{opacity:.28;cursor:not-allowed;}
+
+  /* ---------- 进度 ---------- */
+  .progress{display:flex;align-items:center;gap:12px;margin-bottom:26px;}
+  .progress-bar{
+    flex:1;height:6px;border-radius:99px;
+    background:rgba(255,255,255,.08);overflow:hidden;
+  }
+  .progress-bar span{
+    display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,#3ddc97,#ffd166 55%,#e94560);
+    transition:width .45s cubic-bezier(.2,.8,.25,1);
+    box-shadow:0 0 14px rgba(233,69,96,.5);
+  }
+  .progress-text{
+    font-size:12px;color:var(--muted);letter-spacing:1px;white-space:nowrap;
+  }
+
+  /* ---------- 题目 ---------- */
+  .q-title{
+    margin:0 0 24px;
+    font-size:clamp(19px,3.4vw,25px);
+    font-weight:700;
+    line-height:1.55;
+    letter-spacing:.4px;
+    color:#f2f6ff;
+  }
+  .q-title.long{font-size:clamp(17px,2.9vw,21px);line-height:1.65;}
+  .options{display:flex;flex-direction:column;gap:12px;}
+  .option{
+    display:flex;align-items:center;gap:14px;
+    width:100%;text-align:left;
+    padding:15px 18px;
+    border-radius:16px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.09);
+    color:var(--ink);
+    font:inherit;font-size:16px;
+    cursor:pointer;
+    transition:all .22s cubic-bezier(.2,.8,.25,1);
+  }
+  .page.active .option{
+    animation:optIn .45s cubic-bezier(.2,.8,.25,1) backwards;
+  }
+  .page.active .option:nth-child(1){animation-delay:.05s;}
+  .page.active .option:nth-child(2){animation-delay:.11s;}
+  .page.active .option:nth-child(3){animation-delay:.17s;}
+  .page.active .option:nth-child(4){animation-delay:.23s;}
+  @keyframes optIn{
+    from{opacity:0;transform:translateY(12px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .option:hover{
+    background:rgba(255,255,255,.085);
+    border-color:rgba(233,69,96,.5);
+    transform:translateX(5px);
+  }
+  .option.selected{
+    background:linear-gradient(90deg, rgba(233,69,96,.3), rgba(233,69,96,.06));
+    border-color:rgba(233,69,96,.9);
+    box-shadow:0 0 28px rgba(233,69,96,.24), inset 0 0 0 1px rgba(233,69,96,.28);
+  }
+  .option .letter{
+    flex:0 0 auto;
+    width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;
+    font-size:13px;font-weight:700;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);
+    color:#cfd8ea;
+    transition:all .22s;
+  }
+  .option.selected .letter{
+    background:#e94560;border-color:#e94560;color:#fff;
+    box-shadow:0 0 16px rgba(233,69,96,.65);
+  }
+  .option .opt-text{flex:1;line-height:1.45;}
+
+  .nav{
+    display:flex;justify-content:space-between;gap:12px;
+    margin-top:32px;
+  }
+
+  /* ---------- 结果页 ---------- */
+  .result{text-align:center;}
+  .badge{
+    width:132px;height:132px;border-radius:50%;
+    margin:0 auto 22px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 28%, rgba(233,69,96,.38), rgba(233,69,96,.05) 72%);
+    border:1px solid rgba(233,69,96,.5);
+    box-shadow:0 0 60px rgba(233,69,96,.24), inset 0 0 44px rgba(233,69,96,.16);
+  }
+  .badge .num{font-size:44px;font-weight:800;line-height:1;letter-spacing:1px;}
+  .badge .den{font-size:12px;color:var(--muted);margin-top:7px;letter-spacing:1.5px;}
+  .r-title{
+    margin:0 0 12px;
+    font-size:clamp(19px,3.6vw,24px);
+    letter-spacing:3px;
+    color:#ffe9a8;
+  }
+  .r-msg{
+    margin:0 0 24px;
+    color:var(--muted);
+    font-size:15px;
+    line-height:1.9;
+  }
+
+  /* 神秘礼物（不揭示内容） */
+  .gift{
+    position:relative;
+    margin:0 0 22px;
+    padding:26px 22px;
+    border-radius:18px;
+    background:linear-gradient(160deg, rgba(255,209,102,.12), rgba(255,209,102,.02));
+    border:1px dashed rgba(255,209,102,.42);
+    animation:giftPop .7s cubic-bezier(.2,1.25,.35,1) backwards;
+    overflow:hidden;
+  }
+  @keyframes giftPop{
+    from{opacity:0;transform:scale(.86);}
+    to{opacity:1;transform:scale(1);}
+  }
+  .gift::after{
+    content:"";
+    position:absolute;inset:-40%;
+    background:radial-gradient(circle at 30% 20%, rgba(255,209,102,.16), transparent 55%);
+    animation:glowMove 5s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  @keyframes glowMove{
+    from{transform:translate(-6%,-4%);}
+    to{transform:translate(6%,4%);}
+  }
+  .g-icon{
+    position:relative;z-index:1;
+    font-size:42px;line-height:1;
+    filter:drop-shadow(0 0 16px rgba(255,209,102,.5));
+    animation:giftShake 3.4s ease-in-out infinite;
+    display:inline-block;
+  }
+  @keyframes giftShake{
+    0%,100%{transform:rotate(0deg) translateY(0);}
+    25%{transform:rotate(-7deg) translateY(-3px);}
+    75%{transform:rotate(7deg) translateY(-3px);}
+  }
+  .g-name{
+    position:relative;z-index:1;
+    margin:12px 0 8px;
+    font-size:17px;font-weight:700;
+    color:#ffd166;letter-spacing:.8px;
+  }
+  .g-desc{
+    position:relative;z-index:1;
+    font-size:13.5px;color:var(--muted);line-height:1.8;
+  }
+
+  /* 祝福语 */
+  .blessing{
+    margin:0 0 28px;
+    padding:22px 20px;
+    border-radius:18px;
+    background:linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+    border:1px solid rgba(255,255,255,.09);
+  }
+  .blessing .b-tag{
+    display:block;
+    font-size:11px;letter-spacing:4px;
+    color:rgba(255,255,255,.3);
+    margin-bottom:12px;
+  }
+  .blessing .b-text{
+    margin:0;
+    font-size:14.5px;
+    line-height:2;
+    color:#c8d3e8;
+  }
+  .blessing .b-en{
+    margin:14px 0 0;
+    font-size:11px;
+    letter-spacing:3px;
+    color:rgba(255,255,255,.28);
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:520px){
+    .page{padding:28px 14px;}
+    .card{padding:28px 20px 24px;border-radius:20px;}
+    .welcome{padding-top:34px;}
+    .option{font-size:15px;padding:13px 14px;gap:11px;}
+    .q-title{margin-bottom:20px;}
+    .btn{padding:12px 22px;font-size:14px;}
+    .nav{margin-top:26px;}
+    .badge{width:112px;height:112px;}
+    .badge .num{font-size:36px;}
+    .gift{padding:22px 18px;}
+    .blessing{padding:18px 16px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<div class="vignette"></div>
+
+<main id="app">
+
+  <!-- ============ 欢迎页 ============ -->
+  <section class="page active" id="page-welcome">
+    <div class="card welcome">
+      <div class="ornament">🎄</div>
+      <h1 class="title">圣诞小问卷</h1>
+      <p class="subtitle">你知道我多少？</p>
+      <div class="divider">✦ ✦ ✦</div>
+      <p class="desc">
+        8 道关于我的小问题，前 7 题答对一题得 1 分，<br>
+        最后一份神秘小礼物，正在雪夜里等你。
+      </p>
+      <button class="btn primary" id="startBtn">开始答题</button>
+      <p class="hint">MERRY CHRISTMAS · 圣诞快乐</p>
+    </div>
+  </section>
+
+  <!-- ============ 结果页 ============ -->
+  <section class="page" id="page-result">
+    <div class="card result">
+      <div class="badge">
+        <span class="num" id="scoreNum">0</span>
+        <span class="den" id="scoreDen">/ 7 题</span>
+      </div>
+
+      <h2 class="r-title">🎄 圣诞快乐 🎄</h2>
+      <p class="r-msg" id="scoreMsg"></p>
+
+      <!-- 神秘礼物：只封存，不揭晓 -->
+      <div class="gift" id="giftBox">
+        <div class="g-icon">🎁</div>
+        <div class="g-name">神秘礼物已封存</div>
+        <div class="g-desc">
+          你在第 8 题抽到的那份礼物，已经被悄悄包好、<br>
+          藏进雪夜的圣诞树下了。<br>
+          答案留白，才更值得期待。
+        </div>
+      </div>
+
+      <!-- 祝福语 -->
+      <div class="blessing">
+        <span class="b-tag">祝 福</span>
+        <p class="b-text" id="blessingText"></p>
+        <p class="b-en">MERRY CHRISTMAS &amp; HAPPY NEW YEAR</p>
+      </div>
+
+      <button class="btn primary" id="againBtn">再玩一次</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ========================================================
+   1. 雪夜背景：月亮 + 星星 + 飘雪
+   ======================================================== */
+(function snowScene(){
+  const canvas = document.getElementById('bg');
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, DPR = 1, t = 0;
+  let flakes = [], stars = [];
+
+  /* 雪花贴图（预渲染，边缘柔和） */
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 64;
+  (function(){
+    const s = sprite.getContext('2d');
+    const g = s.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0.00, 'rgba(255,255,255,1)');
+    g.addColorStop(0.28, 'rgba(238,246,255,.88)');
+    g.addColorStop(0.60, 'rgba(210,228,255,.28)');
+    g.addColorStop(1.00, 'rgba(190,215,255,0)');
+    s.fillStyle = g;
+    s.fillRect(0, 0, 64, 64);
+  })();
+
+  function newFlake(initial){
+    const r = Math.random() * 2.1 + 0.9;
+    return {
+      x: Math.random() * W,
+      y: initial ? Math.random() * H : -20,
+      r: r,
+      vy: (0.35 + Math.random() * 1.0) * (0.7 + r * 0.32),
+      vx: (Math.random() - 0.5) * 0.35,
+      ph: Math.random() * Math.PI * 2,
+      swing: 0.22 + Math.random() * 0.55,
+      alpha: 0.32 + Math.random() * 0.58
+    };
+  }
+
+  function build(){
+    const area = W * H;
+    const nFlakes = Math.max(55, Math.min(175, Math.round(area / 11000)));
+    const nStars  = Math.max(35, Math.min(130, Math.round(area / 19000)));
+
+    flakes = Array.from({ length: nFlakes }, () => newFlake(true));
+    stars  = Array.from({ length: nStars }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.92,
+      r: Math.random() * 1.25 + 0.25,
+      a: Math.random() * 0.55 + 0.25,
+      ph: Math.random() * Math.PI * 2,
+      sp: Math.random() * 0.7 + 0.4
+    }));
+  }
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width  = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    build();
+  }
+
+  function drawMoon(){
+    const mr = Math.min(W, H) * 0.052;
+    const mx = W * 0.83;
+    const my = H * 0.13;
+    const g = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.1, mx, my, mr);
+    g.addColorStop(0.00, 'rgba(255,253,245,0.98)');
+    g.addColorStop(0.55, 'rgba(226,234,250,0.90)');
+    g.addColorStop(1.00, 'rgba(160,180,220,0.55)');
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(170,200,255,0.75)';
+    ctx.shadowBlur  = mr * 2.0;
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStars(now){
+    for (let i = 0; i < stars.length; i++){
+      const s = stars[i];
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.0008 * s.sp + s.ph));
+      ctx.globalAlpha = s.a * tw;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#e8f0ff';
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawFlakes(dt){
+    const k = dt / 16.6667;
+    for (let i = 0; i < flakes.length; i++){
+      const f = flakes[i];
+      f.y += f.vy * k;
+      f.x += (f.vx + Math.sin(t * 0.0012 + f.ph) * f.swing) * k;
+
+      if (f.y > H + 20){
+        const nf = newFlake(false);
+        f.y = -20;
+        f.r = nf.r; f.vy = nf.vy; f.vx = nf.vx;
+        f.ph = nf.ph; f.swing = nf.swing; f.alpha = nf.alpha;
+      }
+      if (f.x < -30) f.x = W + 20;
+      else if (f.x > W + 30) f.x = -20;
+
+      const size = f.r * 7;
+      ctx.globalAlpha = f.alpha;
+      ctx.drawImage(sprite, f.x - size / 2, f.y - size / 2, size, size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(now - last, 50);
+    last = now;
+    t = now;
+
+    ctx.clearRect(0, 0, W, H);
+    drawMoon();
+    drawStars(now);
+    drawFlakes(dt);
+
+    requestAnimationFrame(loop);
+  }
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 140);
+  });
+
+  resize();
+  requestAnimationFrame(loop);
+})();
+
+
+/* ========================================================
+   2. 问卷数据
+   第 1～7 题计分：正确答案 A C A C A A A
+   第 8 题无正确答案，仅抽礼物，结果页不揭示
+   ======================================================== */
+const QUIZ = [
+  { q: '我是什么星座？',
+    opts: ['双鱼', '白羊', '天秤', '射手'], ans: 0 },              // A
+  { q: '我最喜欢的华语歌手？',
+    opts: ['孙燕姿', '陈奕迅', '周杰伦', '蔡徐坤'], ans: 2 },         // C
+  { q: '我最喜欢的一款 FPS 游戏？',
+    opts: ['CS2', '瓦罗兰特', '穿越火线', '和平精英'], ans: 0 },      // A
+  { q: '我最想去哪个地方旅游？',
+    opts: ['伦敦', '上海', '海南', '河南'], ans: 2 },                // C
+  { q: '口渴时我会选择喝？',
+    opts: ['矿泉水', '可乐', '奶茶', '果汁'], ans: 0 },              // A
+  { q: '我的口味更偏向于？',
+    opts: ['清淡', '辛辣', '油腻', '甜'], ans: 0 },                  // A
+  { q: '我来自哪里？',
+    opts: ['利川', '咸丰', '鹤峰', '宣恩'], ans: 0 },                // A
+  { q: '恭喜你答完所有题目，下面有四个神秘小礼物，随机抽选一个吧',
+    opts: ['礼物一', '礼物二', '礼物三', '礼物四'], ans: null }       // 无正确答案，不计分
+];
+
+const LETTERS     = ['A', 'B', 'C', 'D'];
+const SCORE_TOTAL = 7;   // 前 7 题计分
+
+/* 祝福语池：每次随机一条 */
+const BLESSINGS = [
+  '愿这个冬天，有人为你留一盏灯，有一杯热可可等你，有一场雪只为你落下。',
+  '雪落无声，愿你所念皆如愿，所行皆坦途，所遇皆温柔。',
+  '愿你被这个世界温柔以待，像雪落在松枝上——轻而不惊，静而有光。',
+  '圣诞快乐。愿明年的你，比今年的你，更喜欢自己一点。',
+  '愿今夜的风不冷，愿你身边的灯长明，愿所有等待都有回音。',
+  '祝你平安喜乐，万事顺意；祝你走的路都通往想去的地方。'
+];
+
+
+/* ========================================================
+   3. 页面构建与状态管理
+   ======================================================== */
+const app         = document.getElementById('app');
+const welcomePage = document.getElementById('page-welcome');
+const resultPage  = document.getElementById('page-result');
+
+const state = {
+  answers: new Array(QUIZ.length).fill(null)
+};
+
+/* 动态生成 8 个独立题目页面 */
+const quizPages = QUIZ.map((item, i) => {
+  const section = document.createElement('section');
+  section.className = 'page';
+  section.dataset.index = String(i);
+
+  const pct    = ((i + 1) / QUIZ.length) * 100;
+  const isLast = (i === QUIZ.length - 1);
+  const longQ  = item.q.length > 24;
+
+  section.innerHTML = `
+    <div class="card quiz">
+      <div class="progress">
+        <div class="progress-bar"><span style="width:${pct}%"></span></div>
+        <div class="progress-text">第 ${i + 1} / ${QUIZ.length} 题</div>
+      </div>
+
+      <h2 class="q-title ${longQ ? 'long' : ''}">${item.q}</h2>
+
+      <div class="options">
+        ${item.opts.map((text, j) => `
+          <button class="option" type="button" data-opt="${j}">
+            <span class="letter">${LETTERS[j]}</span>
+            <span class="opt-text">${text}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="nav">
+        <button class="btn ghost prev" type="button" ${i === 0 ? 'disabled' : ''}>上一题</button>
+        <button class="btn primary next" type="button" disabled>${isLast ? '查看结果' : '下一题'}</button>
+      </div>
+    </div>
+  `;
+
+  app.insertBefore(section, resultPage);
+  return section;
+});
+
+/* 页面序列：0 = 欢迎页，1~8 = 题目页，9 = 结果页 */
+const pages = [welcomePage, ...quizPages, resultPage];
+
+/* 同步某一题页面的选中状态与按钮可用性 */
+function syncQuizPage(i){
+  const section  = quizPages[i];
+  const selected = state.answers[i];
+
+  section.querySelectorAll('.option').forEach((el, j) => {
+    el.classList.toggle('selected', selected === j);
+  });
+
+  section.querySelector('.next').disabled = (selected === null);
+}
+
+function showPage(n){
+  pages.forEach((p, i) => p.classList.toggle('active', i === n));
+
+  // 题目页索引 n 对应 quizPages[n - 1]
+  if (n >= 1 && n <= QUIZ.length) syncQuizPage(n - 1);
+
+  window.scrollTo(0, 0);
+}
+
+
+/* ========================================================
+   4. 交互绑定
+   ======================================================== */
+quizPages.forEach((section, i) => {
+  const optionEls = Array.from(section.querySelectorAll('.option'));
+  const nextBtn   = section.querySelector('.next');
+  const prevBtn   = section.querySelector('.prev');
+
+  /* 选择选项 */
+  optionEls.forEach(btn => {
+    btn.addEventListener('click', () => {
+      optionEls.forEach(el => el.classList.remove('selected'));
+      btn.classList.add('selected');
+
+      state.answers[i] = Number(btn.dataset.opt);
+      nextBtn.disabled = false;
+    });
+  });
+
+  /* 上一题 */
+  prevBtn.addEventListener('click', () => {
+    if (i === 0) return;
+    showPage(i);
+  });
+
+  /* 下一题 / 查看结果 */
+  nextBtn.addEventListener('click', () => {
+    if (state.answers[i] === null) return;
+
+    if (i === QUIZ.length - 1) {
+      showResult();
+    } else {
+      showPage(i + 2);
+    }
+  });
+});
+
+/* 开始答题 */
+document.getElementById('startBtn').addEventListener('click', () => {
+  showPage(1);
+});
+
+/* 再玩一次 */
+document.getElementById('againBtn').addEventListener('click', resetQuiz);
+
+
+/* ========================================================
+   5. 计分与结果（第 8 题不揭示礼物）
+   ======================================================== */
+function scoreMessage(score){
+  if (score === SCORE_TOTAL) return '满分！你也太了解我了吧——这份默契，值得一整个圣诞夜 🎄';
+  if (score >= 5)            return '很厉害！我们之间果然很有默契 ✨';
+  if (score >= 3)            return '还不错哦，不过还有一些小秘密没被猜中 🎁';
+  if (score >= 1)            return '看来我们还需要多聊聊，先来杯热可可吧 ☕';
+  return '嗯……也许这个圣诞节，正好适合重新认识一下 ⛄';
+}
+
+function showResult(){
+  /* 计分：第 1～7 题，答对得 1 分 */
+  let score = 0;
+  QUIZ.forEach((item, i) => {
+    if (item.ans !== null && state.answers[i] === item.ans) score++;
+  });
+
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('scoreDen').textContent = `/ ${SCORE_TOTAL} 题`;
+  document.getElementById('scoreMsg').textContent = scoreMessage(score);
+
+  /* 祝福语：随机一条 */
+  const blessings = BLESSINGS;
+  document.getElementById('blessingText').textContent =
+    blessings[Math.floor(Math.random() * blessings.length)];
+
+  /* 礼物盒弹入动画重置 */
+  const giftBox = document.getElementById('giftBox');
+  giftBox.style.animation = 'none';
+  void giftBox.offsetWidth;
+  giftBox.style.animation = '';
+
+  showPage(pages.length - 1);
+}
+
+function resetQuiz(){
+  state.answers = new Array(QUIZ.length).fill(null);
+
+  quizPages.forEach(section => {
+    section.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+    section.querySelector('.next').disabled = true;
+  });
+
+  showPage(0);
+}
+</script>
+</body>
+</html>
